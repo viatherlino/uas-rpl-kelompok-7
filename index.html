@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Rummy Pizza - Pre-order pizza 18 cm, pilih topping tambahan dan jadwal pengambilan atau pengantaran.">
+  <title>Rummy Pizza — Freshly Made for You</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="header">
+  <div class="container nav-wrap">
+    <a class="brand" href="#" data-page-link="home"><img class="brand-logo" src="images/rummy-logo.jpg" alt="Logo Rummy Pizza"><span>RUMMY <b>PIZZA</b><small>FRESHLY MADE, JUST FOR YOU</small></span></a>
+    <nav class="nav">
+      <button class="nav-btn active" data-page="home">Beranda</button>
+      <button class="nav-btn" data-page="menu">Menu Pizza</button>
+      <button class="nav-btn" data-page="tracking">Pesanan Saya</button>
+      <button class="nav-btn" data-page="admin">Admin</button>
+    </nav>
+    <button class="cart-nav" id="goCart" aria-label="Buka keranjang">🛒 <span id="cartCount">0</span></button>
+  </div>
+</header>
+
+<main class="container">
+  <section id="page-home" class="page">
+    <div class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">HANDMADE PIZZA · PRE-ORDER ONLINE</span>
+        <h1>Good pizza.<br><em>Good mood.</em></h1>
+        <p>Pizza personal ukuran 18 cm, dibuat dengan topping pilihan. Pesan lebih awal, pilih jadwalmu, dan nikmati tanpa ribet.</p>
+        <div class="hero-actions"><button class="btn btn-gold" data-go="menu">Pesan Sekarang <span>↗</span></button><span class="hero-note">18 cm · Rp25.000 / pizza</span></div>
+      </div>
+      <div class="hero-pizza" aria-label="Foto produk Rummy Pizza"><img src="images/pizza-bolognaise.jpg" alt="Pizza Rummy Pizza"></div>
+      <div class="hero-bottom">SMALL BATCH · BIG FLAVOUR <span>✦</span> PRE-ORDER MADE EASY</div>
+    </div>
+    <div class="feature-strip">
+      <div><span>🍕</span><b>Personal size 18 cm</b><small>Pas untuk dinikmati sendiri</small></div>
+      <div><span>🧀</span><b>Topping melimpah</b><small>Pilih ekstra sesuai selera</small></div>
+      <div><span>🗓️</span><b>Jadwal fleksibel</b><small>Atur waktu pesanmu</small></div>
+    </div>
+    <section class="section">
+      <div class="section-head"><div><span class="eyebrow dark">FAVOURITES</span><h2>Kenalan dengan menu kami</h2><p>Empat rasa andalan Rummy Pizza, satu harga untuk semua.</p></div><button class="text-link" data-go="menu">Lihat semua menu ↗</button></div>
+      <div class="product-grid" id="featuredGrid"></div>
+    </section>
+  </section>
+
+  <section id="page-menu" class="page hidden">
+    <div class="page-heading"><span class="eyebrow dark">OUR PIZZA COLLECTION</span><h1>Choose your <em>favourite.</em></h1><p>Semua pizza berukuran personal 18 cm dengan harga Rp25.000 per buah.</p></div>
+    <div class="menu-toolbar"><div class="filter-chips"><button class="chip active" data-filter="all">Semua</button><button class="chip" data-filter="cheese">Cheesy</button><button class="chip" data-filter="classic">Signature</button></div><label class="search"><span>⌕</span><input id="menuSearch" placeholder="Cari rasa pizza..."></label></div>
+    <div class="product-grid" id="menuGrid"></div>
+  </section>
+
+  <section id="page-checkout" class="page hidden">
+    <div class="page-heading compact"><span class="eyebrow dark">YOUR ORDER</span><h1>Build your <em>pizza moment.</em></h1><p>Pilih pizza, tambahkan topping, lalu lengkapi detail pesanan.</p></div>
+    <div class="checkout-grid">
+      <div class="surface">
+        <div class="surface-title"><div><span class="eyebrow dark">STEP 01</span><h2>Keranjang & topping</h2></div><span class="icon-bubble">🍕</span></div>
+        <div id="cartLines"></div>
+        <div class="cart-total"><span>Total sementara</span><strong id="cartTotal">Rp0</strong></div>
+        <button class="btn btn-outline btn-full" id="backToMenu">＋ Tambah pizza lainnya</button>
+      </div>
+      <div class="surface">
+        <div class="surface-title"><div><span class="eyebrow dark">STEP 02</span><h2>Detail pemesanan</h2></div><span class="icon-bubble">📝</span></div>
+        <form id="orderForm">
+          <label>Nama lengkap<input id="customerName" required maxlength="60" placeholder="Nama pemesan"></label>
+          <label>Nomor WhatsApp<input id="customerPhone" required inputmode="tel" maxlength="16" placeholder="08xxxxxxxxxx"></label>
+          <div class="form-two">
+            <label>Tanggal pre-order<input type="date" id="orderDate" required></label>
+            <label>Jam pengambilan<select id="orderTime" required><option value="">Pilih jam</option><option>09.00 - 10.00</option><option>10.00 - 11.00</option><option>11.00 - 12.00</option><option>12.00 - 13.00</option><option>13.00 - 14.00</option><option>14.00 - 15.00</option><option>15.00 - 16.00</option><option>16.00 - 17.00</option><option>17.00 - 18.00</option></select></label>
+          </div>
+          <label>Metode penerimaan<select id="fulfillment" required><option value="Ambil di toko">Ambil di toko</option><option value="Diantar">Diantar ke alamat</option></select></label>
+          <label id="addressWrap" class="hidden">Alamat pengantaran<textarea id="deliveryAddress" rows="2" placeholder="Nama jalan, nomor rumah, kecamatan..."></textarea></label>
+          <label>Metode pembayaran<select id="paymentMethod" required><option value="Bayar saat ambil/terima">Bayar saat ambil/terima (COD)</option><option value="Transfer bank (simulasi)">Transfer bank (simulasi)</option><option value="QRIS (simulasi)">QRIS (simulasi)</option></select></label>
+          <label>Catatan untuk toko <span class="optional">(opsional)</span><textarea id="orderNote" rows="2" placeholder="Contoh: tolong hubungi saat pesanan siap"></textarea></label>
+          <div class="info-note">Pembayaran transfer/QRIS pada website demo ini hanya simulasi, belum terhubung ke payment gateway.</div>
+          <button class="btn btn-primary btn-full" type="submit">Konfirmasi Pre-Order <span>→</span></button>
+        </form>
+        <div id="orderFeedback" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="page-tracking" class="page hidden">
+    <div class="page-heading"><span class="eyebrow dark">ORDER TRACKING</span><h1>Your pizza is <em>on its way.</em></h1><p>Masukkan kode pesanan untuk menemukan pesanan, atau lihat riwayat pada perangkat ini.</p></div>
+    <div class="surface lookup-box"><label>Cari kode pesanan<input id="lookupCode" placeholder="Contoh: RMP-12345678"></label><button class="btn btn-primary" id="lookupButton">Cari Pesanan</button></div>
+    <div id="lookupResult"></div>
+    <div class="surface history-surface"><div class="surface-title"><h2>Riwayat pesanan</h2><span class="small-muted">Tersimpan di browser ini</span></div><div id="orderHistory"></div></div>
+  </section>
+
+  <section id="page-admin" class="page hidden">
+    <div class="page-heading admin-heading"><div><span class="eyebrow dark">STORE MANAGEMENT</span><h1>Admin <em>workspace.</em></h1><p>Kelola pesanan, status, dan daftar menu Rummy Pizza.</p></div><div class="admin-login" id="adminLoginBox"><label>Email admin<input type="email" id="adminEmail" placeholder="admin@rummypizza.com" autocomplete="username"></label><label>Password<input type="password" id="adminPassword" placeholder="Masukkan password" autocomplete="current-password"></label><button class="btn btn-primary" id="adminLogin">Masuk</button></div><div id="adminLogged" class="hidden"><span class="admin-badge">● Admin aktif</span><button class="btn btn-outline" id="adminLogout">Keluar</button></div></div>
+    <div id="adminContent" class="hidden">
+      <div class="stats" id="adminStats"></div>
+      <div class="surface admin-surface"><div class="surface-title"><div><span class="eyebrow dark">ORDER MANAGEMENT</span><h2>Daftar pesanan masuk</h2></div><select id="statusFilter" class="filter-select"><option value="all">Semua status</option><option>Pesanan Diterima</option><option>Sedang Diproses</option><option>Telah Selesai</option><option>Ditolak</option></select></div>
+        <div class="table-wrap"><table><thead><tr><th>Kode / Pelanggan</th><th>Pesanan</th><th>Jadwal & penerimaan</th><th>Total</th><th>Status</th><th>Ubah status</th></tr></thead><tbody id="adminOrders"></tbody></table></div><div id="adminEmpty" class="empty hidden">Belum ada pesanan masuk.</div>
+      </div>
+      <div class="surface admin-surface"><div class="surface-title"><div><span class="eyebrow dark">MENU MANAGEMENT</span><h2>Kelola menu pizza</h2></div></div>
+        <form id="menuForm" class="menu-edit-form"><input type="hidden" id="editMenuId"><label>Nama varian<input id="editMenuName" required placeholder="Nama pizza"></label><label>Deskripsi<input id="editMenuDesc" required placeholder="Komposisi pizza"></label><label>Emoji<input id="editMenuEmoji" maxlength="4" value="🍕"></label><button class="btn btn-primary" type="submit">Simpan menu</button></form>
+        <div id="adminMenuList" class="admin-menu-list"></div>
+      </div>
+    </div>
+    <div id="adminLoginHint" class="surface login-hint"><span>🔐</span><h2>Area khusus admin</h2><p>Masuk menggunakan email dan password admin untuk mengelola pesanan dan menu.</p></div>
+  </section>
+</main>
+
+<footer><div class="container footer-inner"><a class="brand footer-brand" href="#"><img class="brand-logo" src="images/rummy-logo.jpg" alt="Logo Rummy Pizza"><span>RUMMY <b>PIZZA</b><small>FRESHLY MADE, JUST FOR YOU</small></span></a><p>© 2026 Rummy Pizza · Prototype UAS Rekayasa Perangkat Lunak</p><span>Made with ♥ & cheese</span></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="script.js"></script>
+</body>
+</html>
