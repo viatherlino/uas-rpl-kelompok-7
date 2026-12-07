@@ -1,10 +1,16 @@
 // ============================================================
 // RUMMY PIZZA - Sistem Pre Order Pizza
-// Front-end prototype UAS: HTML, CSS, JavaScript + LocalStorage
+// HTML, CSS, JavaScript + Firebase (Firestore & Authentication)
+// Pesanan pelanggan disimpan online, jadi bisa dilihat penjual
+// dari perangkat mana pun. Keranjang tetap di browser pelanggan.
 // ============================================================
+import {
+  db, auth, ADMIN_EMAIL,
+  doc, setDoc, getDoc, updateDoc, collection, onSnapshot, query, orderBy,
+  signInWithEmailAndPassword, signOut, onAuthStateChanged
+} from "./firebase-config.js";
+
 const PIZZA_PRICE = 25000;
-const ADMIN_EMAIL = "admin@rummypizza.com";
-const ADMIN_PASSWORD = "admin123";
 
 const DEFAULT_MENU = [
   {id:1,name:"Cheesy BOLOGNAISE Delight",category:"cheese",emoji:"🍕",image:"images/pizza-bolognaise.jpg",description:"Saus bolognaise, sosis iris, parutan cheddar, dan mayonaise."},
@@ -18,7 +24,9 @@ const ADDONS = [
   {id:"bbq",name:"Saus BBQ",price:3000},{id:"smoked",name:"Smoked beef",price:6000}
 ];
 let menu = readStore("rummy_menu", DEFAULT_MENU).map(item=>({...item,image:item.image||DEFAULT_MENU.find(base=>base.id===item.id)?.image||""}));
-let orders = readStore("rummy_orders", []);
+let orders = [];                                   // semua pesanan (terisi hanya saat admin login)
+let myOrderCodes = readStore("rummy_my_orders", []); // kode pesanan milik pelanggan di browser ini
+let unsubscribeOrders = null;
 let cart = readStore("rummy_cart", []);
 let activeFilter = "all";
 let adminAuthenticated = false;
@@ -29,7 +37,7 @@ function readStore(key, fallback) {
 }
 function persist() {
   localStorage.setItem("rummy_menu",JSON.stringify(menu));
-  localStorage.setItem("rummy_orders",JSON.stringify(orders));
+  localStorage.setItem("rummy_my_orders",JSON.stringify(myOrderCodes));
   localStorage.setItem("rummy_cart",JSON.stringify(cart));
 }
 function rupiah(value) { return new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(value); }
@@ -121,8 +129,12 @@ document.getElementById("fulfillment").addEventListener("change",()=>{
   document.getElementById("addressWrap").classList.toggle("hidden",!delivery);
   document.getElementById("deliveryAddress").required=delivery;
 });
-function makeOrderCode(){return "RMP-"+Date.now().toString().slice(-8);}
-document.getElementById("orderForm").addEventListener("submit",event=>{
+function makeOrderCode(){
+  const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // tanpa huruf/angka yang mirip (O,0,I,1)
+  const bytes=crypto.getRandomValues(new Uint8Array(8));
+  return "RMP-"+Array.from(bytes,b=>chars[b%chars.length]).join("");
+}
+document.getElementById("orderForm").addEventListener("submit",async event=>{
   event.preventDefault();
   if(!cart.length){toast("Keranjang masih kosong. Pilih pizza terlebih dahulu.");return;}
   const name=document.getElementById("customerName").value.trim();
@@ -137,7 +149,15 @@ document.getElementById("orderForm").addEventListener("submit",event=>{
   if(fulfillment==="Diantar"&&!address){toast("Alamat pengantaran wajib diisi.");return;}
   const items=cart.map(line=>({name:line.name,quantity:line.quantity,unitPrice:PIZZA_PRICE,addons:line.addons.map(id=>{const a=ADDONS.find(x=>x.id===id);return {id:a.id,name:a.name,price:a.price}}),total:lineTotal(line)}));
   const order={code:makeOrderCode(),customer:name,phone,date,time,fulfillment,address:fulfillment==="Diantar"?address:"Ambil di toko",payment:document.getElementById("paymentMethod").value,note:document.getElementById("orderNote").value.trim(),items,total:cartTotal(),status:"Pesanan Diterima",createdAt:new Date().toISOString()};
-  orders.unshift(order);cart=[];persist();renderCart();renderHistory();renderAdmin();
+  const submitBtn=event.submitter; if(submitBtn)submitBtn.disabled=true;
+  try{ await setDoc(doc(db,"orders",order.code),order); }
+  catch(error){
+    console.error("Gagal menyimpan pesanan:",error);
+    toast("Gagal mengirim pesanan. Periksa koneksi internet lalu coba lagi.");
+    if(submitBtn)submitBtn.disabled=false; return;
+  }
+  if(submitBtn)submitBtn.disabled=false;
+  myOrderCodes.unshift(order.code);cart=[];persist();renderCart();renderHistory();
   document.getElementById("orderForm").reset();document.getElementById("addressWrap").classList.add("hidden");document.getElementById("deliveryAddress").required=false;
   document.getElementById("orderFeedback").innerHTML=`<div class="success"><b>Yeay! Pre-order berhasil dibuat.</b><br>Kode pesanan: <b>${safe(order.code)}</b><br>Simpan kode ini untuk mengecek status pesananmu.</div>`;
   toast("Pre-order berhasil disimpan!");
@@ -149,13 +169,31 @@ function orderMarkup(order){
   const itemText=order.items.map(i=>`${safe(i.name)} × ${i.quantity}${i.addons.length?" ("+i.addons.map(a=>safe(a.name)).join(", ")+")":""}`).join("<br>");
   return `<article class="order-card"><div><b>${safe(order.code)} · ${safe(order.customer)}</b><p>${itemText}<br>${safe(order.date)} · ${safe(order.time)}<br>${safe(order.fulfillment)}${order.address&&order.fulfillment==="Diantar"?" · "+safe(order.address):""}<br>Pembayaran: ${safe(order.payment)}</p></div><div class="order-right"><span class="status ${statusClass(order.status)}">${safe(order.status)}</span><p><b>${rupiah(order.total)}</b></p></div></article>`;
 }
-function renderHistory(){
-  document.getElementById("orderHistory").innerHTML=orders.length?orders.map(orderMarkup).join(""):'<div class="empty">Belum ada riwayat pesanan di browser ini.</div>';
+async function renderHistory(){
+  const box=document.getElementById("orderHistory");
+  if(!myOrderCodes.length){box.innerHTML='<div class="empty">Belum ada riwayat pesanan di browser ini.</div>';return;}
+  box.innerHTML='<div class="empty">Memuat pesanan...</div>';
+  try{
+    const snaps=await Promise.all(myOrderCodes.map(code=>getDoc(doc(db,"orders",code))));
+    const mine=snaps.filter(snap=>snap.exists()).map(snap=>snap.data());
+    box.innerHTML=mine.length?mine.map(orderMarkup).join(""):'<div class="empty">Belum ada riwayat pesanan di browser ini.</div>';
+  }catch(error){
+    console.error(error);
+    box.innerHTML='<div class="empty">Gagal memuat pesanan. Periksa koneksi internet.</div>';
+  }
 }
-document.getElementById("lookupButton").addEventListener("click",()=>{
+document.getElementById("lookupButton").addEventListener("click",async()=>{
   const code=document.getElementById("lookupCode").value.trim().toUpperCase();
-  const order=orders.find(o=>o.code.toUpperCase()===code);
-  document.getElementById("lookupResult").innerHTML=order?`<div class="surface" style="margin:14px 0"><span class="eyebrow dark">ORDER FOUND</span>${orderMarkup(order)}</div>`:'<div class="info-note">Pesanan tidak ditemukan. Periksa kembali kode pesanan dan pastikan menggunakan browser/perangkat yang sama.</div>';
+  const result=document.getElementById("lookupResult");
+  if(!code){toast("Masukkan kode pesanan terlebih dahulu.");return;}
+  result.innerHTML='<div class="info-note">Mencari pesanan...</div>';
+  try{
+    const snap=await getDoc(doc(db,"orders",code));
+    result.innerHTML=snap.exists()?`<div class="surface" style="margin:14px 0"><span class="eyebrow dark">ORDER FOUND</span>${orderMarkup(snap.data())}</div>`:'<div class="info-note">Pesanan tidak ditemukan. Periksa kembali kode pesanan.</div>';
+  }catch(error){
+    console.error(error);
+    result.innerHTML='<div class="info-note">Gagal mencari pesanan. Periksa koneksi internet lalu coba lagi.</div>';
+  }
 });
 
 // ---------- Admin authentication and dashboard ----------
@@ -167,17 +205,41 @@ function setAdminState(loggedIn){
   document.getElementById("adminLoginHint").classList.toggle("hidden",loggedIn);
   if(loggedIn)renderAdmin();
 }
-document.getElementById("adminLogin").addEventListener("click",()=>{
-  const email=document.getElementById("adminEmail").value.trim().toLowerCase();
+document.getElementById("adminLogin").addEventListener("click",async()=>{
+  const email=document.getElementById("adminEmail").value.trim();
   const password=document.getElementById("adminPassword").value;
-  if(email===ADMIN_EMAIL && password===ADMIN_PASSWORD){
-    setAdminState(true);
+  if(!email||!password){toast("Isi email dan password admin");return;}
+  try{
+    await signInWithEmailAndPassword(auth,email,password);
+    document.getElementById("adminPassword").value="";
     toast("Login admin berhasil");
-  } else {
+  }catch(error){
+    console.error(error);
     toast("Email atau password admin salah");
   }
 });
-document.getElementById("adminLogout").addEventListener("click",()=>setAdminState(false));
+document.getElementById("adminLogout").addEventListener("click",()=>signOut(auth));
+
+// Dipanggil otomatis saat status login berubah (login, logout, atau refresh halaman)
+onAuthStateChanged(auth,user=>{
+  if(unsubscribeOrders){unsubscribeOrders();unsubscribeOrders=null;}
+  orders=[];
+  const isAdmin=!!user&&!!user.email&&user.email.toLowerCase()===ADMIN_EMAIL.toLowerCase();
+  if(user&&!isAdmin){signOut(auth);toast("Akun ini bukan akun admin");return;}
+  setAdminState(isAdmin);
+  if(!isAdmin)return;
+  let firstLoad=true;
+  unsubscribeOrders=onSnapshot(
+    query(collection(db,"orders"),orderBy("createdAt","desc")),
+    snap=>{
+      orders=snap.docs.map(d=>d.data());
+      if(!firstLoad&&snap.docChanges().some(c=>c.type==="added"))toast("🍕 Pesanan baru masuk!");
+      firstLoad=false;
+      renderAdmin();
+    },
+    error=>{console.error(error);toast("Gagal memuat pesanan. Periksa Firestore Rules.");}
+  );
+});
 document.getElementById("statusFilter").addEventListener("change",renderAdmin);
 function renderAdmin(){
   if(!adminAuthenticated)return;
@@ -188,8 +250,11 @@ function renderAdmin(){
   const shown=orders.filter(o=>filter==="all"||o.status===filter);
   document.getElementById("adminEmpty").classList.toggle("hidden",shown.length>0);
   document.getElementById("adminOrders").innerHTML=shown.map(o=>`<tr><td><b>${safe(o.code)}</b><br>${safe(o.customer)}<br>${safe(o.phone)}</td><td>${o.items.map(i=>safe(i.name)+" × "+i.quantity+(i.addons.length?"<br><small>+ "+i.addons.map(a=>safe(a.name)).join(", ")+"</small>":"")).join("<br>")}</td><td>${safe(o.date)}<br>${safe(o.time)}<br>${safe(o.fulfillment)}</td><td><b>${rupiah(o.total)}</b></td><td><span class="status ${statusClass(o.status)}">${safe(o.status)}</span></td><td><select data-order-status="${safe(o.code)}">${["Pesanan Diterima","Sedang Diproses","Telah Selesai","Ditolak"].map(s=>`<option ${o.status===s?"selected":""}>${s}</option>`).join("")}</select></td></tr>`).join("");
-  document.querySelectorAll("[data-order-status]").forEach(select=>select.addEventListener("change",()=>{
-    const order=orders.find(o=>o.code===select.dataset.orderStatus);if(order){order.status=select.value;persist();renderAdmin();renderHistory();toast("Status pesanan diperbarui");}
+  document.querySelectorAll("[data-order-status]").forEach(select=>select.addEventListener("change",async()=>{
+    try{
+      await updateDoc(doc(db,"orders",select.dataset.orderStatus),{status:select.value});
+      toast("Status pesanan diperbarui");
+    }catch(error){console.error(error);toast("Gagal memperbarui status pesanan");}
   }));
   renderAdminMenu();
 }
@@ -217,4 +282,4 @@ document.getElementById("menuForm").addEventListener("submit",event=>{
 });
 
 // Initial rendering
-renderProducts();renderCart();renderHistory();
+renderProducts();renderCart();

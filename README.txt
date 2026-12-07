@@ -2,7 +2,7 @@ RUMMY PIZZA — SISTEM PRE ORDER PIZZA
 ====================================
 
 PROJECT UNTUK UAS REKAYASA PERANGKAT LUNAK
-Teknologi: HTML, CSS, JavaScript, LocalStorage
+Teknologi: HTML, CSS, JavaScript, Firebase (Firestore + Authentication)
 
 A. STRUKTUR FOLDER
 ------------------
@@ -10,6 +10,8 @@ Rummy_Pizza_VSCode/
 |-- index.html
 |-- style.css
 |-- script.js
+|-- firebase-config.js
+|-- firestore.rules
 |-- README.txt
 
 B. CARA MEMBUKA DI VISUAL STUDIO CODE
@@ -24,13 +26,31 @@ B. CARA MEMBUKA DI VISUAL STUDIO CODE
    "Live Server", lalu install. Alternatif: buka index.html langsung
    dari File Explorer menggunakan browser.
 
-C. AKUN ADMIN DEMO
-------------------
-Email Admin: admin@rummypizza.com
-Password: admin123
-Masuk ke menu Admin, masukkan email dan password tersebut, lalu klik Masuk.
-Catatan: akun ini hanya untuk demonstrasi front-end. Email dan password tersimpan
-langsung di JavaScript sehingga tidak aman untuk penggunaan produksi.
+C. LOGIN ADMIN (PENJUAL)
+------------------------
+Admin login memakai Firebase Authentication. Akun penjual dibuat sendiri di
+Firebase Console (Build > Authentication > Users > Add user). Tidak ada lagi
+email/password yang tertulis di JavaScript.
+
+Pesanan pelanggan disimpan di Firestore (database online), sehingga bisa
+dilihat penjual dari perangkat mana pun secara realtime.
+
+Catatan: menu pizza yang diedit admin masih tersimpan di browser admin saja
+(localStorage), belum disinkronkan ke pelanggan.
+
+CARA SETUP FIREBASE
+1. Buat project di console.firebase.google.com.
+2. Build > Firestore Database > Create database (lokasi asia-southeast2).
+3. Build > Authentication > aktifkan Email/Password, lalu Add user (akun penjual).
+4. Project settings > Your apps > Web (</>) > salin firebaseConfig.
+5. Buka firebase-config.js, ganti semua nilai "GANTI-..." dan ADMIN_EMAIL.
+6. Firestore > Rules: tempel isi firestore.rules (ganti emailnya), lalu Publish.
+7. Authentication > Settings > Authorized domains: tambahkan username.github.io.
+8. Upload semua file ke GitHub, aktifkan GitHub Pages.
+
+PENTING: website harus dibuka lewat http/https (Live Server atau GitHub Pages).
+Membuka index.html langsung dari File Explorer tidak bisa karena memakai
+JavaScript module.
 
 D. RINCIAN MENU PIZZA
 ---------------------
