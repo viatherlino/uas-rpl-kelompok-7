@@ -13,15 +13,17 @@ import {
 
 // Email penjual (harus sama dengan user yang dibuat di Authentication
 // dan dengan email di Firestore Rules)
-export const ADMIN_EMAIL = "GANTI-DENGAN-EMAIL-PENJUAL@gmail.com";
+export const ADMIN_EMAIL = "eliagirindra@gmail.com";
 
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
-  apiKey: "GANTI-API-KEY",
-  authDomain: "GANTI-PROJECT-ID.firebaseapp.com",
-  projectId: "GANTI-PROJECT-ID",
-  storageBucket: "GANTI-PROJECT-ID.firebasestorage.app",
-  messagingSenderId: "GANTI-SENDER-ID",
-  appId: "GANTI-APP-ID"
+  apiKey: "AIzaSyC9_V3WJL4Qj2wdn2TvwLyYds3wkjLuY1I",
+  authDomain: "rummy-pizza-4920b.firebaseapp.com",
+  projectId: "rummy-pizza-4920b",
+  storageBucket: "rummy-pizza-4920b.firebasestorage.app",
+  messagingSenderId: "629310644708",
+  appId: "1:629310644708:web:9c315caba7d3a2d48b67f1",
+  measurementId: "G-5TYY97KTQH"
 };
 
 const app = initializeApp(firebaseConfig);
