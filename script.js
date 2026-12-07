@@ -214,8 +214,20 @@ document.getElementById("adminLogin").addEventListener("click",async()=>{
     document.getElementById("adminPassword").value="";
     toast("Login admin berhasil");
   }catch(error){
-    console.error(error);
-    toast("Email atau password admin salah");
+    console.error("Login admin gagal:",error.code,error.message);
+    const pesan={
+      "auth/invalid-credential":"Email atau password salah, atau akun belum dibuat di Firebase Authentication",
+      "auth/invalid-email":"Format email tidak valid",
+      "auth/user-not-found":"Akun admin belum dibuat di Firebase Authentication",
+      "auth/wrong-password":"Password salah",
+      "auth/invalid-api-key":"API key Firebase salah. Periksa firebase-config.js",
+      "auth/api-key-not-valid.-please-pass-a-valid-api-key.":"API key Firebase salah. Periksa firebase-config.js",
+      "auth/operation-not-allowed":"Metode Email/Password belum diaktifkan di Firebase Authentication",
+      "auth/network-request-failed":"Tidak ada koneksi internet atau akses ke Firebase terblokir",
+      "auth/too-many-requests":"Terlalu banyak percobaan login. Tunggu beberapa menit lalu coba lagi",
+      "auth/configuration-not-found":"Authentication belum diaktifkan di Firebase (klik Get started)"
+    };
+    toast(pesan[error.code]||("Login gagal: "+(error.code||"error tidak dikenal")));
   }
 });
 document.getElementById("adminLogout").addEventListener("click",()=>signOut(auth));
